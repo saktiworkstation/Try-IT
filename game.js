@@ -86,6 +86,12 @@ let gameState = {
     baseCritDamage: 50, // percentage
     currentDPS: 0,
 
+    // Player Health System
+    playerHealth: 100,
+    playerMaxHealth: 100,
+    shieldActive: false,
+    shieldDamageReduction: 0, // 20% when shield is active
+
     // Heroes (auto-combat)
     heroes: {
         knight: { owned: 0, dps: 1, cost: 50 },
@@ -431,15 +437,22 @@ function startBossFight() {
     gameState.currentEnemyHealth = gameState.currentEnemyMaxHealth;
     gameState.bossTimeRemaining = gameConfig.bossFightDuration;
 
+    // Show boss timer bar
+    const bossTimerContainer = document.getElementById("bossTimerContainer");
+    if (bossTimerContainer) {
+        bossTimerContainer.style.display = "block";
+    }
+
     showNotification("🐉 BOSS FIGHT! 30 seconds to defeat the boss!");
 
     // Update UI
     document.getElementById("enemyVisual").textContent = "👹";
     updateEnemyHealthDisplay();
 
-    // Boss timer
+    // Boss timer with UI updates
     const bossInterval = setInterval(() => {
         gameState.bossTimeRemaining -= 100;
+        updateBossTimerDisplay();
 
         if (gameState.bossTimeRemaining <= 0) {
             clearInterval(bossInterval);
@@ -448,8 +461,40 @@ function startBossFight() {
     }, 100);
 }
 
+function updateBossTimerDisplay() {
+    const bossTimerBar = document.getElementById("bossTimerBar");
+    const bossTimeText = document.getElementById("bossTimeText");
+
+    if (!bossTimerBar || !bossTimeText) return;
+
+    const timeRemaining = Math.max(0, gameState.bossTimeRemaining / 1000); // Convert to seconds
+    const timePercent = (gameState.bossTimeRemaining / gameConfig.bossFightDuration) * 100;
+
+    // Update bar width and color
+    bossTimerBar.style.width = `${timePercent}%`;
+
+    // Color transitions: green (>66%) -> yellow (33-66%) -> red (<33%)
+    if (timePercent > 66) {
+        bossTimerBar.className = "boss-timer-bar timer-green";
+    } else if (timePercent > 33) {
+        bossTimerBar.className = "boss-timer-bar timer-yellow";
+    } else {
+        bossTimerBar.className = "boss-timer-bar";
+    }
+
+    // Update time text
+    bossTimeText.textContent = `${timeRemaining.toFixed(1)}s`;
+}
+
 function lossBossFight() {
     gameState.isBossFight = false;
+
+    // Hide boss timer bar
+    const bossTimerContainer = document.getElementById("bossTimerContainer");
+    if (bossTimerContainer) {
+        bossTimerContainer.style.display = "none";
+    }
+
     showNotification("❌ Boss fight failed! Try again.");
     // Keep stage same, respawn regular enemies
     gameState.enemiesDefeated = 0;
@@ -458,6 +503,13 @@ function lossBossFight() {
 
 function defeatBoss() {
     gameState.isBossFight = false;
+
+    // Hide boss timer bar
+    const bossTimerContainer = document.getElementById("bossTimerContainer");
+    if (bossTimerContainer) {
+        bossTimerContainer.style.display = "none";
+    }
+
     gameState.stage++;
     gameState.level++;
     gameState.gems += 10; // Reward gems for boss defeat
@@ -494,6 +546,62 @@ function updateEnemyHealthDisplay() {
 }
 
 // ========================================
+// PLAYER HEALTH SYSTEM
+// ========================================
+
+function updatePlayerHealthDisplay() {
+    const playerHealthBar = document.getElementById("playerHealthBar");
+    const playerHealthText = document.getElementById("playerHealth");
+
+    playerHealthText.textContent = `${Math.max(0, gameState.playerHealth)}/${gameState.playerMaxHealth}`;
+
+    const healthPercent = Math.max(0, (gameState.playerHealth / gameState.playerMaxHealth) * 100);
+    playerHealthBar.style.width = `${healthPercent}%`;
+
+    // Game over condition
+    if (gameState.playerHealth <= 0) {
+        gameOver();
+    }
+}
+
+function playerTakeDamage(damage) {
+    // Apply shield damage reduction if active
+    let actualDamage = damage;
+    if (gameState.shieldActive) {
+        actualDamage = Math.floor(damage * (1 - gameState.shieldDamageReduction));
+    }
+
+    gameState.playerHealth -= actualDamage;
+
+    // Screen shake effect
+    const gameContainer = document.querySelector(".game-container");
+    if (gameContainer) {
+        gameContainer.classList.remove("shake");
+        void gameContainer.offsetWidth; // Trigger reflow
+        gameContainer.classList.add("shake");
+    }
+
+    // Show damage notification
+    showFloatingText(actualDamage, false);
+    showNotification(`❤️ Player took ${actualDamage} damage!`);
+
+    updatePlayerHealthDisplay();
+}
+
+function playerHeal(amount) {
+    gameState.playerHealth = Math.min(gameState.playerMaxHealth, gameState.playerHealth + amount);
+    showNotification(`💚 Healed for ${amount} HP!`);
+    updatePlayerHealthDisplay();
+}
+
+function gameOver() {
+    showNotification("💀 Game Over! You have been defeated!");
+    // Reset player health and progress can be customized here
+    gameState.playerHealth = gameState.playerMaxHealth;
+    updatePlayerHealthDisplay();
+}
+
+// ========================================
 // SKILL FUNCTIONS
 // ========================================
 
@@ -509,6 +617,12 @@ function useSkill(skillName) {
 
     skill.lastUsed = now;
 
+    // Reset flash flag for next cooldown cycle
+    const btn = document.getElementById(skillName + "Btn");
+    if (btn) {
+        btn.dataset.hasFlashed = "false";
+    }
+
     switch (skillName) {
         case "fireball":
             gameState.currentEnemyHealth -= 50;
@@ -520,8 +634,7 @@ function useSkill(skillName) {
             showNotification("💪 Rage mode activated for 5 seconds!");
             break;
         case "heal":
-            gameState.currentEnemyHealth = Math.max(0, gameState.currentEnemyHealth - 100);
-            showNotification("💚 Healed!");
+            playerHeal(100);
             break;
     }
 
@@ -544,9 +657,19 @@ function updateSkillDisplay() {
             const remainingS = Math.ceil(remainingMs / 1000);
             btn.querySelector(".skill-cooldown").textContent = `${remainingS}s`;
             btn.disabled = true;
+            btn.classList.remove("cooldown-ready");
         } else {
             btn.querySelector(".skill-cooldown").textContent = "Ready";
             btn.disabled = false;
+
+            // Flash effect when cooldown is ready (one time)
+            if (!btn.dataset.hasFlashed) {
+                btn.classList.add("cooldown-ready");
+                btn.dataset.hasFlashed = "true";
+                setTimeout(() => {
+                    btn.classList.remove("cooldown-ready");
+                }, 500);
+            }
         }
     });
 }
@@ -598,8 +721,17 @@ function purchaseEquipment(itemName) {
     if (gameState.gold >= item.cost) {
         gameState.gold -= item.cost;
         item.owned = true;
+
+        // Activate shield effects
+        if (itemName === "shield") {
+            gameState.shieldActive = true;
+            gameState.shieldDamageReduction = 0.2; // 20% damage reduction
+            showNotification("🛡️ Shield equipped! Reduces incoming damage by 20%");
+        } else {
+            showNotification(`Equipped: ${itemName.charAt(0).toUpperCase() + itemName.slice(1)}`);
+        }
+
         updateUIDisplays();
-        showNotification(`Equipped: ${itemName.charAt(0).toUpperCase() + itemName.slice(1)}`);
     } else {
         showNotification("Not enough gold!");
     }
@@ -662,6 +794,9 @@ function updateUIDisplays() {
     levelDisplay.textContent = `Lv. ${gameState.level}`;
     stageDisplay.textContent = gameState.stage;
     enemyCountDisplay.textContent = gameState.enemiesDefeated + 1;
+
+    // Player health
+    updatePlayerHealthDisplay();
 
     // Stats
     const attack = calculatePlayerAttack();
@@ -800,6 +935,19 @@ function startGameLoop() {
     setInterval(() => {
         updateSkillDisplay();
     }, 100);
+
+    // Enemy attacks player every 1 second
+    setInterval(() => {
+        if (!gameState.isBossFight && gameState.currentEnemyHealth > 0) {
+            // Regular enemy attack
+            const enemyDamage = Math.floor(5 + (gameState.stage * 1.5));
+            playerTakeDamage(enemyDamage);
+        } else if (gameState.isBossFight && gameState.currentEnemyHealth > 0) {
+            // Boss attacks harder
+            const bossDamage = Math.floor(15 + (gameState.stage * 3));
+            playerTakeDamage(bossDamage);
+        }
+    }, 1000);
 }
 
 function setupAutoSave() {
