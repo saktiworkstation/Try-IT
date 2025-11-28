@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Endless Idle RPG Adventure</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- ===== AUTH SCREEN ===== -->
+    <div id="authScreen" class="screen active">
+        <div class="auth-container">
+            <h1 class="game-title">⚔️ Endless Idle RPG</h1>
+            <p class="game-subtitle">Adventure, Combat, and Glory Await</p>
+            <button id="googleSignInBtn" class="btn-primary btn-lg">
+                🔐 Sign in with Google
+            </button>
+            <div id="authError" class="error-message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- ===== GAME SCREEN ===== -->
+    <div id="gameScreen" class="screen">
+        <!-- Header with currency and user info -->
+        <header class="game-header">
+            <div class="header-left">
+                <div class="currency-display">
+                    <div class="currency-item">
+                        <span class="currency-icon">💰</span>
+                        <span id="goldDisplay" class="currency-value">0</span>
+                    </div>
+                    <div class="currency-item">
+                        <span class="currency-icon">💎</span>
+                        <span id="gemsDisplay" class="currency-value">0</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-center">
+                <div class="player-info">
+                    <span id="playerName" class="player-name">Player</span>
+                    <span id="levelDisplay" class="player-level">Lv. 1</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button id="signOutBtn" class="btn-secondary btn-sm">Sign Out</button>
+            </div>
+        </header>
+
+        <!-- Tab Navigation -->
+        <nav class="tab-navigation">
+            <button class="tab-btn active" data-tab="game">⚔️ Game</button>
+            <button class="tab-btn" data-tab="inventory">🎒 Inventory</button>
+            <button class="tab-btn" data-tab="leaderboard">📊 Leaderboard</button>
+            <button class="tab-btn" data-tab="prestige">✨ Prestige</button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+
+            <!-- ===== GAME TAB ===== -->
+            <div id="gameTab" class="tab-content active">
+                <div class="game-container">
+
+                    <!-- Left Panel: Combat Area -->
+                    <div class="combat-area">
+                        <div class="stage-info">
+                            <p class="stage-text">Stage <span id="stageDisplay">1</span> · Enemy <span
+                                    id="enemyCountDisplay">1</span>/10</p>
+                        </div>
+
+                        <!-- Enemy Display -->
+                        <div class="enemy-container">
+                            <div id="enemyVisual" class="enemy">
+                                <span id="enemyName" class="enemy-name">Goblin</span>
+                            </div>
+                            <div class="health-bar-container">
+                                <div id="enemyHealthBar" class="health-bar"></div>
+                                <span id="enemyHealth" class="health-text">100/100</span>
+                            </div>
+                        </div>
+
+                        <!-- Click to Attack -->
+                        <button id="attackBtn" class="btn-attack">
+                            <span class="attack-text">⚡ ATTACK</span>
+                            <span id="damagePerClick" class="damage-label">+0 DMG</span>
+                        </button>
+
+                        <!-- Floating Combat Text Container -->
+                        <div id="combatTextContainer" class="combat-text-container"></div>
+
+                        <!-- Player Stats -->
+                        <div class="stats-panel">
+                            <h3>⚔️ Your Stats</h3>
+                            <div class="stat-row">
+                                <span class="stat-label">Attack:</span>
+                                <span id="attackStat" class="stat-value">5</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Crit Chance:</span>
+                                <span id="critChanceStat" class="stat-value">5%</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Crit Damage:</span>
+                                <span id="critDamageStat" class="stat-value">50%</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">DPS:</span>
+                                <span id="dpsStat" class="stat-value">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Panel: Heroes and Skills -->
+                    <div class="right-panel">
+
+                        <!-- Heroes Section -->
+                        <section class="section-box">
+                            <h3>🏹 Mercenaries</h3>
+                            <div class="heroes-grid">
+                                <div class="hero-card">
+                                    <h4>Knight</h4>
+                                    <p class="hero-dps">DPS: 1</p>
+                                    <p class="hero-cost">Cost: 50 Gold</p>
+                                    <button class="btn-hire" data-hero="knight">Hire</button>
+                                    <p id="knightCount" class="hero-owned">Owned: 0</p>
+                                </div>
+                                <div class="hero-card">
+                                    <h4>Archer</h4>
+                                    <p class="hero-dps">DPS: 2</p>
+                                    <p class="hero-cost">Cost: 150 Gold</p>
+                                    <button class="btn-hire" data-hero="archer">Hire</button>
+                                    <p id="archerCount" class="hero-owned">Owned: 0</p>
+                                </div>
+                                <div class="hero-card">
+                                    <h4>Mage</h4>
+                                    <p class="hero-dps">DPS: 4</p>
+                                    <p class="hero-cost">Cost: 500 Gold</p>
+                                    <button class="btn-hire" data-hero="mage">Hire</button>
+                                    <p id="mageCount" class="hero-owned">Owned: 0</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Skills Section -->
+                        <section class="section-box">
+                            <h3>🔥 Active Skills</h3>
+                            <div class="skills-grid">
+                                <button id="fireballBtn" class="skill-btn" data-skill="fireball">
+                                    <span class="skill-name">🔥 Fireball</span>
+                                    <span class="skill-cooldown">Ready</span>
+                                </button>
+                                <button id="rageBtn" class="skill-btn" data-skill="rage">
+                                    <span class="skill-name">💪 Rage Mode</span>
+                                    <span class="skill-cooldown">Ready</span>
+                                </button>
+                                <button id="healBtn" class="skill-btn" data-skill="heal">
+                                    <span class="skill-name">💚 Heal</span>
+                                    <span class="skill-cooldown">Ready</span>
+                                </button>
+                            </div>
+                        </section>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== INVENTORY TAB ===== -->
+            <div id="inventoryTab" class="tab-content">
+                <div class="inventory-container">
+                    <h2>Equipment Inventory</h2>
+                    <div class="equipment-grid">
+                        <div class="equipment-card">
+                            <h4>🗡️ Sword</h4>
+                            <p class="equipment-bonus">+10% Attack</p>
+                            <p class="equipment-cost">Cost: 100 Gold</p>
+                            <button class="btn-equip" data-item="sword">Buy</button>
+                            <span id="swordOwned" class="owned-badge" style="display: none;">✓ Owned</span>
+                        </div>
+                        <div class="equipment-card">
+                            <h4>🛡️ Shield</h4>
+                            <p class="equipment-bonus">+5% Crit Chance</p>
+                            <p class="equipment-cost">Cost: 150 Gold</p>
+                            <button class="btn-equip" data-item="shield">Buy</button>
+                            <span id="shieldOwned" class="owned-badge" style="display: none;">✓ Owned</span>
+                        </div>
+                        <div class="equipment-card">
+                            <h4>💍 Ring of Power</h4>
+                            <p class="equipment-bonus">+25% Crit Damage</p>
+                            <p class="equipment-cost">Cost: 300 Gold</p>
+                            <button class="btn-equip" data-item="ring">Buy</button>
+                            <span id="ringOwned" class="owned-badge" style="display: none;">✓ Owned</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== LEADERBOARD TAB ===== -->
+            <div id="leaderboardTab" class="tab-content">
+                <div class="leaderboard-container">
+                    <h2>🏆 Global Leaderboard</h2>
+                    <p class="leaderboard-subtitle">Top 10 Players by Highest Stage</p>
+                    <div class="leaderboard-list">
+                        <div class="leaderboard-header">
+                            <span class="lb-rank">Rank</span>
+                            <span class="lb-name">Player</span>
+                            <span class="lb-stage">Stage</span>
+                        </div>
+                        <div id="leaderboardContent" class="leaderboard-rows">
+                            <!-- Dynamically populated -->
+                        </div>
+                    </div>
+                    <button id="refreshLeaderboardBtn" class="btn-secondary">🔄 Refresh</button>
+                </div>
+            </div>
+
+            <!-- ===== PRESTIGE TAB ===== -->
+            <div id="prestigeTab" class="tab-content">
+                <div class="prestige-container">
+                    <h2>✨ Prestige & Rebirth</h2>
+                    <div class="prestige-info">
+                        <p class="prestige-description">
+                            Reset your progress and gain <strong>Artifacts</strong> for permanent bonuses!
+                        </p>
+                        <div class="artifacts-list">
+                            <div class="artifact-card">
+                                <h4>💎 Artifact of Power</h4>
+                                <p class="artifact-effect">+5% Attack per Prestige</p>
+                                <p id="artifactPowerCount" class="artifact-owned">Collected: 0</p>
+                            </div>
+                            <div class="artifact-card">
+                                <h4>⚡ Artifact of Haste</h4>
+                                <p class="artifact-effect">+2% DPS per Prestige</p>
+                                <p id="artifactHasteCount" class="artifact-owned">Collected: 0</p>
+                            </div>
+                            <div class="artifact-card">
+                                <h4>💰 Artifact of Wealth</h4>
+                                <p class="artifact-effect">+10% Gold per Prestige</p>
+                                <p id="artifactWealthCount" class="artifact-owned">Collected: 0</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="prestige-stats">
+                        <p class="prestige-stat">Current Multipliers:</p>
+                        <p id="prestigeMultiplier" class="multiplier-display">Attack: 1x | DPS: 1x | Gold: 1x</p>
+                    </div>
+                    <button id="prestigeBtn" class="btn-prestige" style="display: none;">
+                        ✨ PRESTIGE (Requires Stage 10+)
+                    </button>
+                    <p id="prestigeNotice" class="prestige-notice"></p>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Firebase SDK (Latest Version - CDN) -->
+    <script src="https://www.gstatic.com/firebasejs/11.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore-compat.js"></script>
+
+    <!-- Game Script -->
+    <script src="game.js"></script>
+</body>
+
+</html>
